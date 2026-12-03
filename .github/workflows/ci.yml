@@ -7,6 +7,15 @@ on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: "Expected PR head SHA for automated bump validation"
+        required: false
+        type: string
+      pr_number:
+        description: "Automated bump pull request number"
+        required: false
+        type: string
   repository_dispatch:
     types: [pycontainer-updated]
 
@@ -14,9 +23,43 @@ permissions:
   contents: read
 
 jobs:
+  validate-bump:
+    name: Verify automated bump head
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Confirm dispatch targets the current bump PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EXPECTED_SHA: ${{ github.event.inputs.expected_sha }}
+          PR_NUMBER: ${{ github.event.inputs.pr_number }}
+        run: |
+          if [[ "$EVENT_NAME" != workflow_dispatch || ( -z "$EXPECTED_SHA" && -z "$PR_NUMBER" ) ]]; then
+            exit 0
+          fi
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid expected PR head SHA" >&2; exit 1; }
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "Invalid pull request number" >&2; exit 1; }
+          [[ "$GITHUB_REF" == "refs/heads/${GITHUB_REF_NAME}" ]] || {
+            echo "Bump validation must run from a branch ref" >&2
+            exit 1
+          }
+          [[ "$GITHUB_SHA" == "$EXPECTED_SHA" ]] || {
+            echo "Dispatched SHA $GITHUB_SHA does not match expected PR head $EXPECTED_SHA" >&2
+            exit 1
+          }
+          pr=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '[.head.ref, .base.ref, .head.sha] | @tsv')
+          IFS=$'\t' read -r head_ref base_ref head_sha <<< "$pr"
+          [[ "$head_ref" == "$GITHUB_REF_NAME" && "$base_ref" == main && "$head_sha" == "$EXPECTED_SHA" ]] || {
+            echo "Pull request head or base changed before validation" >&2
+            exit 1
+          }
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    needs: [validate-bump]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -31,6 +74,7 @@ jobs:
     name: Resolve pycontainer-build commits
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    needs: [validate-bump]
     outputs:
       pinned: ${{ steps.refs.outputs.pinned }}
       main: ${{ steps.refs.outputs.main }}
@@ -40,12 +84,17 @@ jobs:
       - id: refs
         env:
           DISPATCH_SHA: ${{ github.event.client_payload.sha }}
+          EXPECTED_PR_SHA: ${{ github.event.inputs.expected_sha }}
         run: |
           pinned=$(tr -d '[:space:]' < eng/pycontainer.ref)
           main=${DISPATCH_SHA:-$(git ls-remote https://github.com/spboyer/pycontainer-build refs/heads/main | cut -f1)}
           for sha in "$pinned" "$main"; do
             [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid commit SHA: '$sha'" >&2; exit 1; }
           done
+          if [[ -n "$EXPECTED_PR_SHA" && "$pinned" != "$main" ]]; then
+            echo "Bump PR pin $pinned is not current upstream main $main" >&2
+            exit 1
+          fi
           release_data=$(curl --fail --silent --show-error https://api.github.com/repos/spboyer/pycontainer-build/releases/latest)
           jq -e '.prerelease == false' <<< "$release_data" >/dev/null
           tag=$(jq -er '.tag_name' <<< "$release_data")
@@ -141,6 +190,62 @@ jobs:
           for _ in $(seq 60); do curl -fsS http://localhost:8000/ && exit 0; sleep 1; done
           docker logs api; exit 1
 
+  publish-bump-status:
+    name: Publish exact-head validation status
+    if: always() && github.event_name == 'workflow_dispatch' && github.event.inputs.expected_sha != ''
+    needs: [validate-bump, test, resolve, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Confirm PR still points at the validated head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.event.inputs.expected_sha }}
+          PR_NUMBER: ${{ github.event.inputs.pr_number }}
+        run: |
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid expected PR head SHA" >&2; exit 1; }
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "Invalid pull request number" >&2; exit 1; }
+          [[ "$GITHUB_REF" == "refs/heads/${GITHUB_REF_NAME}" && "$GITHUB_SHA" == "$EXPECTED_SHA" ]] || {
+            echo "Validation run no longer targets its expected PR head" >&2
+            exit 1
+          }
+          pr=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '[.head.ref, .base.ref, .head.sha] | @tsv')
+          IFS=$'\t' read -r head_ref base_ref head_sha <<< "$pr"
+          [[ "$head_ref" == "$GITHUB_REF_NAME" && "$base_ref" == main && "$head_sha" == "$EXPECTED_SHA" ]] || {
+            echo "Pull request head changed before validation status could be published" >&2
+            exit 1
+          }
+
+      - name: Publish validation result on the exact PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.event.inputs.expected_sha }}
+          TEST_RESULT: ${{ needs.test.result }}
+          RESOLVE_RESULT: ${{ needs.resolve.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+          PINNED_SHA: ${{ needs.resolve.outputs.pinned }}
+          MAIN_SHA: ${{ needs.resolve.outputs.main }}
+          RELEASE: ${{ needs.resolve.outputs.release }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          state=failure
+          description="pycontainer-build validation failed; see workflow run"
+          if [[ "$TEST_RESULT" == success && "$RESOLVE_RESULT" == success && "$E2E_RESULT" == success ]]; then
+            state=success
+            description="Validated pin ${PINNED_SHA:0:7}, upstream ${MAIN_SHA:0:7}, PyPI v${RELEASE}"
+          elif [[ "$TEST_RESULT" == cancelled || "$RESOLVE_RESULT" == cancelled || "$E2E_RESULT" == cancelled ]]; then
+            state=error
+            description="pycontainer-build validation was cancelled"
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${EXPECTED_SHA}" \
+            --method POST \
+            -f state="$state" \
+            -f context="ci/pycontainer-validation" \
+            -f description="$description" \
+            -f target_url="$RUN_URL"
+
   bump:
     name: Open a pycontainer-build bump pull request
     needs: [resolve, e2e]
@@ -150,6 +255,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
+      statuses: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - env:
@@ -171,9 +278,33 @@ jobs:
             "" \
             "Changes: https://github.com/spboyer/pycontainer-build/compare/${PINNED}...${SHA}" \
             "" \
-            "Validated by the end-to-end publish in ${RUN_URL}. Pull requests opened by the workflow token do not start CI themselves.")
+            "Initial compatibility run: ${RUN_URL}." \
+            "The workflow dispatches CI against the exact PR head and publishes the \`ci/pycontainer-validation\` status after verifying the head has not changed.")
           if [ "$(gh pr view "$branch" --json state --jq .state 2>/dev/null)" = "OPEN" ]; then
             gh pr edit "$branch" --title "$title" --body "$body"
           else
             gh pr create --base main --head "$branch" --title "$title" --body "$body"
+          fi
+          pr_data=$(gh pr view "$branch" --json number,headRefOid)
+          pr_number=$(jq -r '.number' <<< "$pr_data")
+          pr_head=$(jq -r '.headRefOid' <<< "$pr_data")
+          branch_head=$(git rev-parse HEAD)
+          [[ "$pr_head" == "$branch_head" ]] || {
+            echo "PR head $pr_head does not match pushed branch $branch_head" >&2
+            exit 1
+          }
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${pr_head}" \
+            --method POST \
+            -f state=pending \
+            -f context="ci/pycontainer-validation" \
+            -f description="Validating upstream ${SHA:0:7} and PyPI release ${{ needs.resolve.outputs.release }}" \
+            -f target_url="$RUN_URL"
+          if ! gh workflow run ci.yml --ref "$branch" -f expected_sha="$pr_head" -f pr_number="$pr_number"; then
+            gh api "repos/${GITHUB_REPOSITORY}/statuses/${pr_head}" \
+              --method POST \
+              -f state=failure \
+              -f context="ci/pycontainer-validation" \
+              -f description="Unable to dispatch exact-head validation" \
+              -f target_url="$RUN_URL"
+            exit 1
           fi

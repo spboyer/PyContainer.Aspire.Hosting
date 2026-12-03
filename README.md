@@ -161,6 +161,11 @@ The adapter runs the `pycontainer` CLI, so the contract is its flags and
 - pycontainer-build's `tests/test_aspire_contract.py` fails if a flag or key
   the adapter uses changes, so breaking changes are caught upstream first.
 
-Bump pull requests are created with the workflow token, so GitHub does not
-start CI for them; the run that opened the pull request is the validation and
-is linked in its description.
+Automated bump pull requests receive a pending `ci/pycontainer-validation` status,
+then CI is dispatched against the exact PR head. It verifies the expected SHA
+against both the workflow ref and the live PR before and after the tests, and
+publishes a success or failure status linked to that run. A later force-push
+cannot inherit a status from an earlier head. Dispatch runs on the bump branch,
+so they cannot open another bump PR. Repository review and Actions approval
+requirements are not changed; if GitHub pauses a run for approval, its status
+remains pending until an authorized maintainer approves it.
