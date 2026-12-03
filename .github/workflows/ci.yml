@@ -83,6 +83,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: refs
         env:
+          GH_TOKEN: ${{ github.token }}
           DISPATCH_SHA: ${{ github.event.client_payload.sha }}
           EXPECTED_PR_SHA: ${{ github.event.inputs.expected_sha }}
         run: |
@@ -95,7 +96,7 @@ jobs:
             echo "Bump PR pin $pinned is not current upstream main $main" >&2
             exit 1
           fi
-          release_data=$(curl --fail --silent --show-error https://api.github.com/repos/spboyer/pycontainer-build/releases/latest)
+          release_data=$(gh api repos/spboyer/pycontainer-build/releases/latest)
           jq -e '.prerelease == false' <<< "$release_data" >/dev/null
           tag=$(jq -er '.tag_name' <<< "$release_data")
           [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Unsupported latest release tag: '$tag'" >&2; exit 1; }
