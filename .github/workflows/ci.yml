@@ -34,6 +34,7 @@ jobs:
     outputs:
       pinned: ${{ steps.refs.outputs.pinned }}
       main: ${{ steps.refs.outputs.main }}
+      release: ${{ steps.refs.outputs.release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: refs
@@ -45,8 +46,19 @@ jobs:
           for sha in "$pinned" "$main"; do
             [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid commit SHA: '$sha'" >&2; exit 1; }
           done
+          release_data=$(curl --fail --silent --show-error https://api.github.com/repos/spboyer/pycontainer-build/releases/latest)
+          jq -e '.prerelease == false' <<< "$release_data" >/dev/null
+          tag=$(jq -er '.tag_name' <<< "$release_data")
+          [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Unsupported latest release tag: '$tag'" >&2; exit 1; }
+          release=${BASH_REMATCH[1]}
+          pypi_data=$(curl --fail --silent --show-error "https://pypi.org/pypi/pycontainer-build/${release}/json")
+          jq -e --arg release "$release" '.info.version == $release and ([.urls[] | select(.yanked != true)] | length > 0)' <<< "$pypi_data" >/dev/null || {
+            echo "Latest GitHub release $release is unavailable or yanked on PyPI" >&2
+            exit 1
+          }
           echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
           echo "main=$main" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
 
   e2e:
     name: Publish without a container runtime (pycontainer ${{ matrix.pycontainer }})
@@ -56,9 +68,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pycontainer: [pinned, main]
+        pycontainer: [pinned, release, main]
     env:
-      PYCONTAINER_SHA: ${{ matrix.pycontainer == 'pinned' && needs.resolve.outputs.pinned || needs.resolve.outputs.main }}
+      PYCONTAINER_REF: ${{ matrix.pycontainer == 'pinned' && needs.resolve.outputs.pinned || matrix.pycontainer == 'release' && needs.resolve.outputs.release || needs.resolve.outputs.main }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -76,8 +88,12 @@ jobs:
       - name: Install pycontainer-build
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "git+https://github.com/spboyer/pycontainer-build@${PYCONTAINER_SHA}"
-          echo "pycontainer-build: \`${PYCONTAINER_SHA}\` (${{ matrix.pycontainer }})" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${{ matrix.pycontainer }}" == release ]]; then
+            python -m pip install "pycontainer-build==${PYCONTAINER_REF}"
+          else
+            python -m pip install "git+https://github.com/spboyer/pycontainer-build@${PYCONTAINER_REF}"
+          fi
+          echo "pycontainer-build: \`${PYCONTAINER_REF}\` (${{ matrix.pycontainer }})" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Start a TLS registry
         run: |

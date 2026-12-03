@@ -36,13 +36,15 @@ inferred from the Aspire model:
   advisories.
 - `pycontainer` on `PATH` in the environment that runs the AppHost, with `pip`
   available to its interpreter (dependency staging installs target wheels).
-  The adapter needs pycontainer-build newer than `v0.3.1` (it uses
-  `--exclude`), so install the tested commit from
-  [`eng/pycontainer.ref`](eng/pycontainer.ref):
+  Install the published package from PyPI:
 
   ```powershell
-  pip install "git+https://github.com/spboyer/pycontainer-build@$(Get-Content eng/pycontainer.ref)"
+  python -m pip install pycontainer-build
   ```
+
+  CI tests the exact latest stable GitHub release published on PyPI (currently
+  `0.4.0`) as well as the pinned and current upstream commits. For reproducible
+  installs, pin the version reported in the CI run summary.
 
   To use a checkout or a specific interpreter:
 
@@ -146,10 +148,12 @@ The adapter runs the `pycontainer` CLI, so the contract is its flags and
 - `eng/pycontainer.ref` pins the pycontainer-build commit this repository is
   tested against.
 - CI (`.github/workflows/ci.yml`) runs the unit tests, then an end-to-end
-  publish on Linux against both the pinned commit and current pycontainer
-  `main`. It pushes the sample to a TLS `registry:2` with `docker` and
-  `podman` replaced by failing stubs, then runs the pushed image and requires
-  HTTP 200.
+  publish on Linux against the pinned commit, latest stable PyPI release, and
+  current pycontainer `main`. It resolves the release once, verifies the
+  corresponding PyPI version is available and not yanked, and installs that
+  exact version without falling back. It pushes the sample to a TLS `registry:2`
+  with `docker` and `podman` replaced by failing stubs, then runs the pushed
+  image and requires HTTP 200.
 - The `main` leg runs on pushes, pull requests, daily, on demand, and when
   pycontainer-build sends a `pycontainer-updated` dispatch. When it passes on
   a newer commit, CI opens or updates a `chore/bump-pycontainer` pull request
