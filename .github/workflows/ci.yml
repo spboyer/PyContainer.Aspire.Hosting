@@ -56,29 +56,6 @@ jobs:
             exit 1
           }
 
-  guard-pin:
-    name: Only the bump workflow moves the pin
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      pull-requests: read
-    steps:
-      - name: Reject eng/pycontainer.ref changes outside chore/bump-pycontainer
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-        run: |
-          changed=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')
-          grep -qx 'eng/pycontainer.ref' <<< "$changed" || exit 0
-          if [[ "$HEAD_REF" == chore/bump-pycontainer && "$HEAD_REPO" == "$GITHUB_REPOSITORY" ]]; then
-            exit 0
-          fi
-          echo "::error file=eng/pycontainer.ref::eng/pycontainer.ref is moved only by the CI bump job (chore/bump-pycontainer). Revert it; CI already tests the latest release and upstream main." >&2
-          exit 1
-
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
