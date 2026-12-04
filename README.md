@@ -128,7 +128,10 @@ ${env:Parameters__registry-repository} = '<owner>'
 dotnet run --project samples/AppHost -- --operation publish --step push --output-path out
 ```
 
-Unit tests run offline:
+Unit tests run offline. They also check repository conventions: the pin is a
+full commit SHA, Aspire versions agree across projects and this README, workflow
+actions are pinned to commit SHAs, and every public option is documented in the
+Options table:
 
 ```powershell
 dotnet test tests/PyContainer.Aspire.Hosting.Tests
@@ -146,7 +149,8 @@ The adapter runs the `pycontainer` CLI, so the contract is its flags and
 `[build]` keys, not a library API.
 
 - `eng/pycontainer.ref` pins the pycontainer-build commit this repository is
-  tested against.
+  tested against. Only the CI bump job moves it: pull requests that change it
+  from any branch other than `chore/bump-pycontainer` fail the `guard-pin` job.
 - CI (`.github/workflows/ci.yml`) runs the unit tests, then an end-to-end
   publish on Linux against the pinned commit, latest stable PyPI release, and
   current pycontainer `main`. It resolves the release once, verifies the
