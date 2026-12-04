@@ -179,8 +179,18 @@ jobs:
           PATH="$stubs:$PATH" env \
             'Parameters__registry-endpoint=localhost:5443' \
             'Parameters__registry-repository=samples' \
-            dotnet run --project samples/AppHost -- --operation publish --step push --output-path "$RUNNER_TEMP/out" \
+            dotnet run --project samples/AppHost -- --operation publish --step build --output-path "$RUNNER_TEMP/out" \
+              --PyContainer:Command=python \
+              --PyContainer:CommandArguments:0=-m \
+              --PyContainer:CommandArguments:1=pycontainer.cli \
+              --PyContainer:Platform=linux/amd64 \
             2>&1 | tee "$RUNNER_TEMP/publish.log"
+          test -s samples/AppHost/obj/pycontainer/api/image/index.json
+          PATH="$stubs:$PATH" env \
+            'Parameters__registry-endpoint=localhost:5443' \
+            'Parameters__registry-repository=samples' \
+            dotnet run --project samples/AppHost -- --operation publish --step push --output-path "$RUNNER_TEMP/out" \
+            2>&1 | tee -a "$RUNNER_TEMP/publish.log"
           if grep -q "must not be called" "$RUNNER_TEMP/publish.log"; then exit 1; fi
 
       # The AppHost can exit 0 when a pipeline step fails, so success is judged by the registry and the running image.

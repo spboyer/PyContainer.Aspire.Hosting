@@ -30,8 +30,16 @@ inferred from the Aspire model:
 | Registry and tag | Aspire's registry resolution and deploy tag (`ContainerImageReference`) |
 | Output | `<AppHost>/obj/pycontainer/<resource>/image` (OCI layout) |
 
-## Requirements
+## Getting started
 
+Start with the [runnable FastAPI sample](samples/README.md) for local run,
+OCI-only build, remote push and configured-builder recipes. The
+[API and configuration reference](docs/configuration.md) covers every public
+option, dependency selection, supported resource types and troubleshooting.
+
+### Requirements
+
+- .NET 10 SDK for the AppHost and Python 3.11 or later for the sample.
 - Tested with Aspire `13.6.5`; earlier versions have published security
   advisories.
 - `pycontainer` on `PATH` in the environment that runs the AppHost, with `pip`
@@ -66,14 +74,31 @@ The package is not published yet. Reference
 `src/PyContainer.Aspire.Hosting/PyContainer.Aspire.Hosting.csproj` from the
 AppHost with `IsAspireProjectResource="false"`, as the sample does.
 
+For an AppHost at `samples/AppHost`, the reference is:
+
+```xml
+<ProjectReference Include="..\..\src\PyContainer.Aspire.Hosting\PyContainer.Aspire.Hosting.csproj"
+                  IsAspireProjectResource="false" />
+```
+
+The AppHost must also reference `Aspire.Hosting.Python` at the tested version.
+The extension and options use the `Aspire.Hosting` namespace. Paths such as
+`../api` are relative to the AppHost directory, not the shell's working directory.
+
 ## Options
 
 | Option | Default | Purpose |
 | --- | --- | --- |
-| `Command`, `CommandArguments` | `pycontainer` | How to start pycontainer |
+| `Command`, `CommandArguments` | `pycontainer`, empty prefix | Executable and separate arguments placed before `build`; no shell syntax |
 | `BaseImage` | inferred | Override the base image |
 | `Platform` | compute environment, then `linux/amd64` | `linux/amd64` or `linux/arm64` |
 | `IncludeDependencies` | `true` | Stage target-compatible dependencies |
+
+See the [full reference](docs/configuration.md) for examples using a specific
+Python interpreter or a pinned uv tool environment. The adapter generates its
+own configuration; it does not merge an app's `pycontainer.toml` or
+`[tool.pycontainer]`. Upstream features such as signing, SBOMs and image-user
+overrides are not exposed by this hosting API.
 
 ## How it works
 
@@ -120,12 +145,13 @@ not assume a container CLI.
 ## Sample and validation
 
 `samples/` contains a uv-based FastAPI app and an AppHost. To push it to a
-registry:
+registry, first install the requirements and configure registry credentials
+as described above. Run from the repository root:
 
 ```powershell
 ${env:Parameters__registry-endpoint} = 'ghcr.io'
 ${env:Parameters__registry-repository} = '<owner>'
-dotnet run --project samples/AppHost -- --operation publish --step push --output-path out
+dotnet run --project samples\AppHost -- --operation publish --step push --output-path out
 ```
 
 Unit tests run offline. They also check repository conventions: the pin is a
@@ -134,7 +160,7 @@ actions are pinned to commit SHAs, and every public option is documented in the
 Options table:
 
 ```powershell
-dotnet test tests/PyContainer.Aspire.Hosting.Tests
+dotnet test tests\PyContainer.Aspire.Hosting.Tests
 ```
 
 The publish path was validated end to end on Windows with Aspire 13.6.5:
