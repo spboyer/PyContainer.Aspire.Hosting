@@ -1,0 +1,63 @@
+{
+  "schema": "squad-agent-provenance/v1",
+  "schema_version": 1,
+  "revision": 7,
+  "generated_at": "2026-12-04T15:58:49.374Z",
+  "agents": {
+    "njal": {
+      "display_name": "Njal",
+      "persistent_name": "Njal",
+      "role": "Lead / Architect",
+      "universe": "Njáls saga",
+      "status": "active",
+      "created_at": "2026-12-04T15:58:24.948Z",
+      "updated_at": "2026-12-04T15:58:24.948Z"
+    },
+    "gunnar": {
+      "display_name": "Gunnar",
+      "persistent_name": "Gunnar",
+      "role": "Hosting Library & pycontainer Adapter",
+      "universe": "Njáls saga",
+      "status": "active",
+      "created_at": "2026-12-04T15:58:29.431Z",
+      "updated_at": "2026-12-04T15:58:29.431Z"
+    },
+    "bergthora": {
+      "display_name": "Bergthora",
+      "persistent_name": "Bergthora",
+      "role": "Test & Repository Conventions",
+      "universe": "Njáls saga",
+      "status": "active",
+      "created_at": "2026-12-04T15:58:34.729Z",
+      "updated_at": "2026-12-04T15:58:34.729Z"
+    },
+    "kari": {
+      "display_name": "Kari",
+      "persistent_name": "Kari",
+      "role": "CI, Release & Engineering Infrastructure",
+      "universe": "Njáls saga",
+      "status": "active",
+      "created_at": "2026-12-04T15:58:39.476Z",
+      "updated_at": "2026-12-04T15:58:39.476Z"
+    },
+    "hallgerd": {
+      "display_name": "Hallgerd",
+      "persistent_name": "Hallgerd",
+      "role": "Samples & Python App Integration",
+      "universe": "Njáls saga",
+      "status": "active",
+      "created_at": "2026-12-04T15:58:44.631Z",
+      "updated_at": "2026-12-04T15:58:44.631Z"
+    },
+    "flosi": {
+      "display_name": "Flosi",
+      "persistent_name": "Flosi",
+      "role": "Documentation & Developer Experience",
+      "universe": "Njáls saga",
+      "status": "active",
+      "created_at": "2026-12-04T15:58:49.374Z",
+      "updated_at": "2026-12-04T15:58:49.374Z"
+    }
+  },
+  "transaction_id": "534fa0e6-35c4-4a14-b39d-9c37c7f2936e"
+}
