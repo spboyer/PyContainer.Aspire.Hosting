@@ -10,6 +10,7 @@ How to decide who handles what.
 | Supporting a newer pycontainer-build | Gunnar | Adapter changes for new CLI flags or behavior; no version fallbacks |
 | Tests / repository conventions | Bergthora | `tests/PyContainer.Aspire.Hosting.Tests/`, `RepositoryConventionTests`, regression tests |
 | CI / release / packaging | Kari | `.github/workflows/`, `eng/pycontainer.ref` bump flow, NuGet packaging, dependency updates |
+| Analyzer configuration / review-to-check | Kari | `Directory.Build.props`, `.editorconfig`, turning a recurring review comment into an analyzer rule or convention test |
 | Samples / Python app | Hallgerd | `samples/AppHost/`, `samples/api/`, end-to-end recipes |
 | Documentation | Flosi | `README.md`, `docs/`, `samples/README.md`, Options table, tested Aspire version |
 | Architecture / scope / API design | Njal | Public API changes, trade-offs, triage, priorities |
@@ -29,6 +30,7 @@ Before any dispatch, apply `.squad/model-policy.md`.
 | `samples/` | Hallgerd | Gunnar |
 | `.github/workflows/` | Kari | Bergthora |
 | `eng/` | Kari | Gunnar |
+| `Directory.Build.props`, `.editorconfig` | Kari | Bergthora |
 | `README.md` | Flosi | Gunnar |
 | `docs/` | Flosi | Njal |
 | `AGENTS.md` | Njal | Bergthora |
@@ -45,6 +47,7 @@ Before any dispatch, apply `.squad/model-policy.md`.
 | `squad:kari` | Pick up issue and complete the work | Kari |
 | `squad:hallgerd` | Pick up issue and complete the work | Hallgerd |
 | `squad:flosi` | Pick up issue and complete the work | Flosi |
+| `review-to-check` | Turn a recurring review comment into an analyzer rule or convention test, then delete the prose | Kari (Bergthora writes any test) |
 
 ### How Issue Assignment Works
 
@@ -64,3 +67,5 @@ Before any dispatch, apply `.squad/model-policy.md`.
 7. **Documentation impact** — changes to the public API or options require Flosi to check `README.md` and `docs/configuration.md`.
 8. **Selected gate** — one independent review gate per change, normally Njal for code and Flosi for docs. Authors never self-approve.
 9. **Publication is separate** — no member merges, tags or publishes packages without explicit owner authorization.
+10. **Rules live in checks** — express rules as analyzers, types or tests, not prose. Comments explain why, never what or an unexplained workaround. Suppressions name a diagnostic ID with a reason and link an issue. See the 2026-12-04 governance decision in `.squad/decisions.md`.
+11. **Review-to-check** — a reviewer who would leave the same comment a second time files a `review-to-check` issue instead of repeating it.

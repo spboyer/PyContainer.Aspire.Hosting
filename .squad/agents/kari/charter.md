@@ -15,6 +15,7 @@
 - `.github/workflows/` (including Squad workflows) — actions stay pinned to full commit SHAs
 - `eng/pycontainer.ref` bump automation and CI's latest-PyPI plus upstream-`main` matrix
 - NuGet packaging, build tooling and dependency maintenance
+- Analyzer configuration (`Directory.Build.props`, `.editorconfig`) and `review-to-check` issues: turn recurring review comments into analyzer rules, or hand Bergthora a convention test to write
 
 ## How I Work
 
