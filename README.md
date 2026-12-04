@@ -128,7 +128,10 @@ ${env:Parameters__registry-repository} = '<owner>'
 dotnet run --project samples/AppHost -- --operation publish --step push --output-path out
 ```
 
-Unit tests run offline:
+Unit tests run offline. They also check repository conventions: the pin is a
+full commit SHA, Aspire versions agree across projects and this README, workflow
+actions are pinned to commit SHAs, and every public option is documented in the
+Options table:
 
 ```powershell
 dotnet test tests/PyContainer.Aspire.Hosting.Tests
