@@ -5,4 +5,7 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
+    # FastAPI's telemetry middleware raises a get_logger() TypeError with opentelemetry-api 1.46;
+    # remove this cap per https://github.com/spboyer/PyContainer.Aspire.Hosting/issues/16
+    "opentelemetry-api<1.46",
 ]
