@@ -1,0 +1,74 @@
+{
+  "assignment_cast_snapshots": {
+    "cli-cast-r2-2026-12-04T15:58:24.948Z": {
+      "created_at": "2026-12-04T15:58:24.948Z",
+      "agents": [
+        "njal"
+      ],
+      "universe": "Njáls saga"
+    },
+    "cli-cast-r3-2026-12-04T15:58:29.431Z": {
+      "created_at": "2026-12-04T15:58:29.431Z",
+      "agents": [
+        "gunnar"
+      ],
+      "universe": "Njáls saga"
+    },
+    "cli-cast-r4-2026-12-04T15:58:34.729Z": {
+      "created_at": "2026-12-04T15:58:34.729Z",
+      "agents": [
+        "bergthora"
+      ],
+      "universe": "Njáls saga"
+    },
+    "cli-cast-r5-2026-12-04T15:58:39.476Z": {
+      "created_at": "2026-12-04T15:58:39.476Z",
+      "agents": [
+        "kari"
+      ],
+      "universe": "Njáls saga"
+    },
+    "cli-cast-r6-2026-12-04T15:58:44.631Z": {
+      "created_at": "2026-12-04T15:58:44.631Z",
+      "agents": [
+        "hallgerd"
+      ],
+      "universe": "Njáls saga"
+    },
+    "cli-cast-r7-2026-12-04T15:58:49.374Z": {
+      "created_at": "2026-12-04T15:58:49.374Z",
+      "agents": [
+        "flosi"
+      ],
+      "universe": "Njáls saga"
+    }
+  },
+  "universe_usage_history": [
+    {
+      "universe": "Njáls saga",
+      "used_at": "2026-12-04T15:58:24.948Z"
+    },
+    {
+      "universe": "Njáls saga",
+      "used_at": "2026-12-04T15:58:29.431Z"
+    },
+    {
+      "universe": "Njáls saga",
+      "used_at": "2026-12-04T15:58:34.729Z"
+    },
+    {
+      "universe": "Njáls saga",
+      "used_at": "2026-12-04T15:58:39.476Z"
+    },
+    {
+      "universe": "Njáls saga",
+      "used_at": "2026-12-04T15:58:44.631Z"
+    },
+    {
+      "universe": "Njáls saga",
+      "used_at": "2026-12-04T15:58:49.374Z"
+    }
+  ],
+  "transaction_id": "534fa0e6-35c4-4a14-b39d-9c37c7f2936e",
+  "registry_revision": 7
+}
