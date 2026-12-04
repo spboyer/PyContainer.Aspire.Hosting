@@ -13,3 +13,16 @@
 - All meaningful changes require team consensus
 - Document architectural decisions here
 - Keep history focused on work, decisions focused on direction
+
+### Rules live in checks, not prose (2026-12-04)
+
+- **By:** Shayne Boyer
+- **What:**
+  - Express every repository rule as an analyzer setting, a type or a test. Build analyzers run at `AnalysisLevel` `latest-recommended` with code style enforced and warnings as errors (`Directory.Build.props`, `.editorconfig`).
+  - Comments explain *why*. They never restate *what* the code does, never record a workaround without its reason, and never hold commented-out code; git history keeps old code.
+  - `TODO`, `FIXME` and `HACK` comments must link an issue (`#123` or an issues URL).
+  - Every suppression (`#pragma warning disable`, `[SuppressMessage]`) names specific diagnostic IDs and gives a reason that links the issue that will remove it. Project-level `NoWarn` lists specific IDs only. No blanket disables.
+  - Public API keeps `///` XML docs; CS1591 stays an error for the packable library.
+  - A review comment you would leave a second time becomes a `review-to-check` issue that turns it into an analyzer rule or a test.
+- **Enforced by:** `RepositoryConventionTests.AnalyzerPolicyIsEnforcedInBuild` and `RepositoryConventionTests.SourceCommentsFollowThePolicy`. IDE0079 (unnecessary suppression) is an error in the IDE; the CLI build cannot run it.
+- **Why:** Prose rules drift and are reviewed by hand every time; deterministic checks fail fast and explain the fix.

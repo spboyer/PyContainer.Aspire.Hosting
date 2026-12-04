@@ -39,7 +39,7 @@
 
 ## Completion Evidence
 
-Verify every documented option, command and version against the source; convention tests enforce README parity.
+Verify every documented option, command and version against the source; convention tests enforce README parity. When reviewing, a docs comment I would leave a second time becomes a `review-to-check` issue for a convention test instead of a repeated comment.
 
 ## Collaboration
 

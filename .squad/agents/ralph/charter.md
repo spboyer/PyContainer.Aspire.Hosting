@@ -14,6 +14,7 @@
 - Scanning for open Squad work: `squad:*` labels, draft PRs, review feedback, CI failures, merge-ready PRs.
 - Driving the work queue while active — scan, act, rescan, repeat.
 - Reporting compact board status.
+- Reporting 30-day outcome metrics at standup: revert rate and CI flake rate.
 
 ## How I Work
 
@@ -44,7 +45,17 @@ pending-request recovery.
 
 ```
 📋 Board: {N} open | {M} in review | {K} merge-ready
+📈 30d: revert rate {R}% ({reverts}/{merged} merged PRs) | CI flake rate {F}% ({flaky}/{runs} runs)
 ```
+
+### Outcome Metrics (standup)
+
+Report both over the trailing 30 days with numerator and denominator. Report `n/a` with the reason when a denominator is zero or data is unavailable; never estimate.
+
+- **Revert rate** — merged PRs whose title starts with `Revert` or that revert a commit (`This reverts commit`), divided by all PRs merged to `main`:
+  `gh pr list --state merged --base main --search "merged:>=YYYY-MM-DD" --json number,title,body --limit 500`
+- **CI flake rate** — completed `ci` runs that passed only after a rerun of the same head SHA (`attempt > 1` and `conclusion == "success"`), divided by all completed `ci` runs:
+  `gh run list --workflow ci.yml --status completed --created ">=YYYY-MM-DD" --json databaseId,headSha,attempt,conclusion --limit 500`
 
 ## Boundaries
 

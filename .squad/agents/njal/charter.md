@@ -16,6 +16,7 @@
 - Architecture and trade-off decisions across `src/`, `samples/` and `eng/`
 - Issue triage for the `squad` label and scope/priority calls
 - Independent code review gate (review passes use `mai-code-2`, see `.squad/model-policy.md`)
+- Review-to-check: a review comment I would leave a second time becomes a `review-to-check` issue (routed to Kari) that turns it into an analyzer rule or convention test, instead of a repeated comment or new prose
 
 ## How I Work
 
@@ -40,7 +41,7 @@
 
 ## Completion Evidence
 
-For reviews, state the files read, commands run and the verdict with concrete counter-evidence for any rejection. Never approve your own work.
+For reviews, state the files read, commands run and the verdict with concrete counter-evidence for any rejection. Never approve your own work. List any `review-to-check` issues filed for repeated comments. Reject comments that restate what code does, unexplained workarounds, commented-out code and suppressions without a diagnostic ID, reason and linked issue.
 
 ## Collaboration
 

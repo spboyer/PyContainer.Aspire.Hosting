@@ -1,0 +1,20 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{yml,yaml,json,csproj,props}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# IDE0079 flags stale suppressions in the IDE only; CLI builds never run it (learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0079).
+# RepositoryConventionTests.SourceCommentsFollowThePolicy enforces diagnostic IDs and justifications in CI.
+dotnet_diagnostic.IDE0079.severity = error
+dotnet_remove_unnecessary_suppression_exclusions = none

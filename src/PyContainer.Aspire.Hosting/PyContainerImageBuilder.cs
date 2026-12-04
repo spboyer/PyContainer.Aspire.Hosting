@@ -111,7 +111,7 @@ internal static class PyContainerImageBuilder
             catch (IOException ex)
             {
                 // Another resource sharing this app directory started exporting; it removes the root when done.
-                logger.LogDebug(ex, "Left {Directory} in place because it is in use.", root);
+                PyContainerLog.GeneratedRootInUse(logger, ex, root);
             }
         }
     }
@@ -237,7 +237,7 @@ internal static class ProcessRunner
 
         var errorTail = new Queue<string>();
         using var process = new Process { StartInfo = startInfo };
-        process.OutputDataReceived += (_, e) => { if (e.Data is not null) logger.LogInformation("{Output}", e.Data); };
+        process.OutputDataReceived += (_, e) => { if (e.Data is not null) PyContainerLog.ProcessOutput(logger, e.Data); };
         process.ErrorDataReceived += (_, e) =>
         {
             if (e.Data is null)
@@ -246,7 +246,7 @@ internal static class ProcessRunner
             }
 
             // Tools such as uv report progress on stderr, so it is not treated as a warning by itself.
-            logger.LogInformation("{Output}", e.Data);
+            PyContainerLog.ProcessOutput(logger, e.Data);
             lock (errorTail)
             {
                 errorTail.Enqueue(e.Data);
@@ -293,4 +293,13 @@ internal static class ProcessRunner
                 (details.Length > 0 ? Environment.NewLine + details : string.Empty));
         }
     }
+}
+
+internal static partial class PyContainerLog
+{
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Left {Directory} in place because it is in use.")]
+    public static partial void GeneratedRootInUse(ILogger logger, Exception exception, string directory);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Output}")]
+    public static partial void ProcessOutput(ILogger logger, string output);
 }
