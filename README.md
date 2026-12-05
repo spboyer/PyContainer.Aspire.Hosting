@@ -184,17 +184,44 @@ The adapter runs the `pycontainer` CLI, so the contract is its flags and
   with `docker` and `podman` replaced by failing stubs, then runs the pushed
   image and requires HTTP 200.
 - The `main` leg runs on pushes, pull requests, daily, on demand, and when
-  pycontainer-build sends a `pycontainer-updated` dispatch. When it passes on
-  a newer commit, CI opens or updates a `chore/bump-pycontainer` pull request
-  that moves the pin.
+  pycontainer-build sends either a `pycontainer-updated` or
+  `pycontainer-released` repository dispatch. An updated event carries
+  `{"sha": "<40-character commit>"}` and keeps the target at that commit. A
+  release event carries `{"tag": "v<version>", "sha": "<40-character commit>",
+  "version": "<version>"}`; CI resolves the tag in
+  `spboyer/pycontainer-build`, peels annotated tags, and requires the payload
+  SHA to match the tag commit before using it.
+- Repository-dispatch runs add an event-target leg when that verified target
+  differs from current upstream `main`, so the exact updated or release commit
+  is validated before a bump is proposed without replacing the separate
+  upstream-`main` coverage.
+- After compatibility validation, the serialized bump job compares the
+  current `eng/pycontainer.ref` with the event target and only advances when
+  GitHub reports `ahead`. Identical, behind, and diverged targets are skipped.
+  The job re-reads `main` and checks an already open bot bump PR while holding
+  non-cancelling concurrency, so older delivery cannot overwrite a newer pin.
+  Release events target the verified release SHA rather than a newer upstream
+  `main`; upstream `main` remains a separate matrix leg. Successful forward
+  updates still open or update `chore/bump-pycontainer`; CI never pushes a pin
+  directly to `main`.
 - pycontainer-build's `tests/test_aspire_contract.py` fails if a flag or key
   the adapter uses changes, so breaking changes are caught upstream first.
+
+For maintainer setup, configure the upstream `spboyer/pycontainer-build`
+repository's dispatch sender with a `DOWNSTREAM_DISPATCH_TOKEN` secret that
+can create repository dispatch events in
+`spboyer/PyContainer.Aspire.Hosting`. The downstream workflow never accepts
+payload values as shell code: payload fields are read from the event into
+environment variables, then validated by the standard-library helper before
+use.
 
 Automated bump pull requests receive a pending `ci/pycontainer-validation` status,
 then CI is dispatched against the exact PR head. It verifies the expected SHA
 against both the workflow ref and the live PR before and after the tests, and
-publishes a success or failure status linked to that run. A later force-push
-cannot inherit a status from an earlier head. Dispatch runs on the bump branch,
-so they cannot open another bump PR. Repository review and Actions approval
+also requires the PR pin to equal the recorded pycontainer target, even if
+upstream `main` has advanced since the release event. It publishes a success
+or failure status linked to that run. A later force-push cannot inherit a
+status from an earlier head. Dispatch runs on the bump branch, so it cannot
+open another bump PR. Repository review and Actions approval
 requirements are not changed; if GitHub pauses a run for approval, its status
 remains pending until an authorized maintainer approves it.
