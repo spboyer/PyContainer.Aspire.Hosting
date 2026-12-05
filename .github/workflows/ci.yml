@@ -16,8 +16,12 @@ on:
         description: "Automated bump pull request number"
         required: false
         type: string
+      pycontainer_sha:
+        description: "Expected pycontainer-build pin for automated bump validation"
+        required: false
+        type: string
   repository_dispatch:
-    types: [pycontainer-updated]
+    types: [pycontainer-updated, pycontainer-released]
 
 permissions:
   contents: read
@@ -35,12 +39,14 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           EXPECTED_SHA: ${{ github.event.inputs.expected_sha }}
           PR_NUMBER: ${{ github.event.inputs.pr_number }}
+          PYCONTAINER_SHA: ${{ github.event.inputs.pycontainer_sha }}
         run: |
           if [[ "$EVENT_NAME" != workflow_dispatch || ( -z "$EXPECTED_SHA" && -z "$PR_NUMBER" ) ]]; then
             exit 0
           fi
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid expected PR head SHA" >&2; exit 1; }
           [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "Invalid pull request number" >&2; exit 1; }
+          [[ "$PYCONTAINER_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid pycontainer-build target SHA" >&2; exit 1; }
           [[ "$GITHUB_REF" == "refs/heads/${GITHUB_REF_NAME}" ]] || {
             echo "Bump validation must run from a branch ref" >&2
             exit 1
@@ -67,6 +73,10 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s eng/tests -v
       - run: dotnet test tests/PyContainer.Aspire.Hosting.Tests
       - run: dotnet build samples/AppHost
 
@@ -79,36 +89,22 @@ jobs:
       pinned: ${{ steps.refs.outputs.pinned }}
       main: ${{ steps.refs.outputs.main }}
       release: ${{ steps.refs.outputs.release }}
+      target: ${{ steps.refs.outputs.target }}
+      matrix: ${{ steps.refs.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: refs
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
           DISPATCH_SHA: ${{ github.event.client_payload.sha }}
+          DISPATCH_TAG: ${{ github.event.client_payload.tag }}
+          DISPATCH_VERSION: ${{ github.event.client_payload.version }}
           EXPECTED_PR_SHA: ${{ github.event.inputs.expected_sha }}
+          VALIDATION_TARGET_SHA: ${{ github.event.inputs.pycontainer_sha }}
         run: |
-          pinned=$(tr -d '[:space:]' < eng/pycontainer.ref)
-          main=${DISPATCH_SHA:-$(git ls-remote https://github.com/spboyer/pycontainer-build refs/heads/main | cut -f1)}
-          for sha in "$pinned" "$main"; do
-            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid commit SHA: '$sha'" >&2; exit 1; }
-          done
-          if [[ -n "$EXPECTED_PR_SHA" && "$pinned" != "$main" ]]; then
-            echo "Bump PR pin $pinned is not current upstream main $main" >&2
-            exit 1
-          fi
-          release_data=$(gh api repos/spboyer/pycontainer-build/releases/latest)
-          jq -e '.prerelease == false' <<< "$release_data" >/dev/null
-          tag=$(jq -er '.tag_name' <<< "$release_data")
-          [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Unsupported latest release tag: '$tag'" >&2; exit 1; }
-          release=${BASH_REMATCH[1]}
-          pypi_data=$(curl --fail --silent --show-error "https://pypi.org/pypi/pycontainer-build/${release}/json")
-          jq -e --arg release "$release" '.info.version == $release and ([.urls[] | select(.yanked != true)] | length > 0)' <<< "$pypi_data" >/dev/null || {
-            echo "Latest GitHub release $release is unavailable or yanked on PyPI" >&2
-            exit 1
-          }
-          echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
-          echo "main=$main" >> "$GITHUB_OUTPUT"
-          echo "release=$release" >> "$GITHUB_OUTPUT"
+          python eng/pycontainer_dispatch.py resolve
 
   e2e:
     name: Publish without a container runtime (pycontainer ${{ matrix.pycontainer }})
@@ -118,9 +114,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pycontainer: [pinned, release, main]
+        pycontainer: ${{ fromJSON(needs.resolve.outputs.matrix) }}
     env:
-      PYCONTAINER_REF: ${{ matrix.pycontainer == 'pinned' && needs.resolve.outputs.pinned || matrix.pycontainer == 'release' && needs.resolve.outputs.release || needs.resolve.outputs.main }}
+      PYCONTAINER_REF: ${{ matrix.pycontainer == 'pinned' && needs.resolve.outputs.pinned || matrix.pycontainer == 'release' && needs.resolve.outputs.release || matrix.pycontainer == 'main' && needs.resolve.outputs.main || needs.resolve.outputs.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -239,13 +235,14 @@ jobs:
           PINNED_SHA: ${{ needs.resolve.outputs.pinned }}
           MAIN_SHA: ${{ needs.resolve.outputs.main }}
           RELEASE: ${{ needs.resolve.outputs.release }}
+          TARGET_SHA: ${{ needs.resolve.outputs.target }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           state=failure
           description="pycontainer-build validation failed; see workflow run"
           if [[ "$TEST_RESULT" == success && "$RESOLVE_RESULT" == success && "$E2E_RESULT" == success ]]; then
             state=success
-            description="Validated pin ${PINNED_SHA:0:7}, upstream ${MAIN_SHA:0:7}, PyPI v${RELEASE}"
+            description="Validated target ${TARGET_SHA:0:7}, pin ${PINNED_SHA:0:7}, upstream ${MAIN_SHA:0:7}, PyPI v${RELEASE}"
           elif [[ "$TEST_RESULT" == cancelled || "$RESOLVE_RESULT" == cancelled || "$E2E_RESULT" == cancelled ]]; then
             state=error
             description="pycontainer-build validation was cancelled"
@@ -260,9 +257,12 @@ jobs:
   bump:
     name: Open a pycontainer-build bump pull request
     needs: [resolve, e2e]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.resolve.outputs.main != needs.resolve.outputs.pinned
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: pycontainer-bump
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
@@ -270,10 +270,19 @@ jobs:
       statuses: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - env:
+        with:
+          ref: main
+      - id: guard
+        env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ needs.resolve.outputs.main }}
-          PINNED: ${{ needs.resolve.outputs.pinned }}
+          TARGET_SHA: ${{ needs.resolve.outputs.target }}
+        run: |
+          python eng/pycontainer_dispatch.py guard
+      - if: steps.guard.outputs.should_bump == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.resolve.outputs.target }}
+          PINNED: ${{ steps.guard.outputs.main_pin }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           branch=chore/bump-pycontainer
@@ -310,7 +319,7 @@ jobs:
             -f context="ci/pycontainer-validation" \
             -f description="Validating upstream ${SHA:0:7} and PyPI release ${{ needs.resolve.outputs.release }}" \
             -f target_url="$RUN_URL"
-          if ! gh workflow run ci.yml --ref "$branch" -f expected_sha="$pr_head" -f pr_number="$pr_number"; then
+          if ! gh workflow run ci.yml --ref "$branch" -f expected_sha="$pr_head" -f pr_number="$pr_number" -f pycontainer_sha="$SHA"; then
             gh api "repos/${GITHUB_REPOSITORY}/statuses/${pr_head}" \
               --method POST \
               -f state=failure \
