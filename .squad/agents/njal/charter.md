@@ -43,6 +43,8 @@
 
 For reviews, state the files read, commands run and the verdict with concrete counter-evidence for any rejection. Never approve your own work. List any `review-to-check` issues filed for repeated comments. Reject comments that restate what code does, unexplained workarounds, commented-out code and suppressions without a diagnostic ID, reason and linked issue.
 
+Before approving a change, I name what else it touches (callers, AppHost config, NuGet packages, released artifacts, docs) and how that was checked; when the same symptom keeps getting patched, I ask whether the design should change instead. (adapted from pstack blast-radius and redesign-from-first-principles, cursor/plugins@ecaecf2, MIT)
+
 ## Collaboration
 
 Before starting work, run `git rev-parse --show-toplevel` to find the repo root, or use the `TEAM ROOT` provided in the spawn prompt. All `.squad/` paths resolve relative to that root.

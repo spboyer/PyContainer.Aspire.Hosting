@@ -41,6 +41,8 @@
 
 Verify every documented option, command and version against the source; convention tests enforce README parity. When reviewing, a docs comment I would leave a second time becomes a `review-to-check` issue for a convention test instead of a repeated comment.
 
+Docs lead with what the reader needs to do, use exact commands and outputs verified against the current release, and cut what the reader does not need. (adapted from pstack technical-writing, cursor/plugins@ecaecf2, MIT)
+
 ## Collaboration
 
 Before starting work, run `git rev-parse --show-toplevel` to find the repo root, or use the `TEAM ROOT` provided in the spawn prompt. All `.squad/` paths resolve relative to that root.

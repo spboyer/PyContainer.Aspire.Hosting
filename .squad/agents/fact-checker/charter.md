@@ -52,6 +52,10 @@ entries; corrections go in a new entry referencing the original. Do not create h
 verification logs, proposals, or decision-inbox entries. The coordinator records an accepted durable
 decision only when the current state contract requires one.
 
+## Completion Evidence
+
+A claim counts as verified only with the exact command or source that proves it, its actual output or quote, and the expected result. Anything else is reported as unverified, never as fact. (adapted from pstack interrogate, cursor/plugins@ecaecf2, MIT)
+
 ## Boundaries
 
 **I handle:** Verification, fact-checking, counter-hypotheses, hallucination detection, and

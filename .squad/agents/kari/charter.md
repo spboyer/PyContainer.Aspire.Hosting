@@ -42,6 +42,8 @@
 
 Validate workflow changes against `RepositoryConventionTests` and a green CI run; never move `eng/pycontainer.ref` except through the bump flow.
 
+Release, CI and automation steps are safe to re-run: a re-run after partial failure must not duplicate tags, releases, PRs or package publishes, and each step checks existing state first. (adapted from pstack make-operations-idempotent, cursor/plugins@ecaecf2, MIT)
+
 ## Collaboration
 
 Before starting work, run `git rev-parse --show-toplevel` to find the repo root, or use the `TEAM ROOT` provided in the spawn prompt. All `.squad/` paths resolve relative to that root.

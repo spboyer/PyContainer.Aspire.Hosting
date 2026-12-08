@@ -43,6 +43,8 @@ Run `dotnet test tests/PyContainer.Aspire.Hosting.Tests` and report pass/fail co
 
 A change to user-facing behavior (hosting API, options, publish or push output, sample behavior) is not complete on unit tests alone. Completion evidence must include an executed runtime artifact: the CI `e2e` publish log for the pinned, release and main legs, or a local `dotnet run --project samples/AppHost -- --operation publish` log, linked or excerpted with the image result.
 
+Tests assert observable behavior through public interfaces, not internals; a regression fix includes a test that fails before the fix and passes after. (adapted from pstack test-behavior-not-implementation, cursor/plugins@ecaecf2, MIT)
+
 ## Collaboration
 
 Before starting work, run `git rev-parse --show-toplevel` to find the repo root, or use the `TEAM ROOT` provided in the spawn prompt. All `.squad/` paths resolve relative to that root.
