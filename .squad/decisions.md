@@ -8,6 +8,12 @@
 - **What:** Cast the team from Njáls saga (Njal, Gunnar, Bergthora, Kari, Hallgerd, Flosi) following the microsoft/waza team structure. Authoring uses Copilot Fusion (`hydrafusion`, `hydrafusion-max` for Njal); reviews use `mai-code-2`; Scribe and Ralph use `mai-code-2-flash`. See `.squad/model-policy.md`.
 - **Why:** Match the waza team definition and model policy; MAI models fit review and bounded support work.
 
+### 2026-12-08: Role-specific completion evidence gates
+
+- **By:** Shayne Boyer
+- **What:** Fact Checker, Bergthora, Njal, Kari and Flosi charters each carry a plain-rule completion evidence gate adapted from pstack skills (cursor/plugins@ecaecf2, MIT). No skill dependencies, new agents or roster changes.
+- **Why:** The gated microsoft/waza weekly review pilot filed only reproduced issues (microsoft/waza#1252, #1253, #1254), held back 2 unproven hypotheses and avoided 1 duplicate; the prior ungated run filed 4 unreproduced proposals.
+
 ## Governance
 
 - All meaningful changes require team consensus
