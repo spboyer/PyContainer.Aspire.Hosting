@@ -39,7 +39,7 @@ the platform's trust prompt.
 Install the builder into the Python environment used by the AppHost:
 
 ```powershell
-python -m pip install pycontainer-build==0.4.0
+python -m pip install pycontainer-build==0.4.2
 ${env:Parameters__registry-endpoint} = 'ghcr.io'
 ${env:Parameters__registry-repository} = 'example'
 dotnet run --project samples\AppHost -- --operation publish --step build --output-path out
@@ -103,13 +103,13 @@ dotnet run --project samples\AppHost -- --operation publish --step build --outpu
 To run a pinned builder through uv without installing pycontainer globally:
 
 ```powershell
-dotnet run --project samples\AppHost -- --operation publish --step build --output-path out --PyContainer:Command=uv --PyContainer:CommandArguments:0=tool --PyContainer:CommandArguments:1=run --PyContainer:CommandArguments:2=--with --PyContainer:CommandArguments:3=pip --PyContainer:CommandArguments:4=--from --PyContainer:CommandArguments:5=pycontainer-build==0.4.0 --PyContainer:CommandArguments:6=pycontainer
+dotnet run --project samples\AppHost -- --operation publish --step build --output-path out --PyContainer:Command=uv --PyContainer:CommandArguments:0=tool --PyContainer:CommandArguments:1=run --PyContainer:CommandArguments:2=--with --PyContainer:CommandArguments:3=pip --PyContainer:CommandArguments:4=--from --PyContainer:CommandArguments:5=pycontainer-build==0.4.2 --PyContainer:CommandArguments:6=pycontainer
 ```
 
 The `--with pip` supplies the dependency installer in uv's isolated environment.
 If your package index does not mirror pycontainer-build, use an approved index
-or replace `pycontainer-build==0.4.0` with
-`git+https://github.com/spboyer/pycontainer-build@v0.4.0` in the same command.
+or replace `pycontainer-build==0.4.2` with
+`git+https://github.com/spboyer/pycontainer-build@v0.4.2` in the same command.
 For a push, change `--step build` to `--step push` and set the registry
 parameters above. See the [API reference](../docs/configuration.md#options) for
 all options. `IncludeDependencies=false` is not suitable for this FastAPI app

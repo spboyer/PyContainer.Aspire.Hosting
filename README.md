@@ -51,7 +51,7 @@ option, dependency selection, supported resource types and troubleshooting.
   ```
 
   CI tests the exact latest stable GitHub release published on PyPI (currently
-  `0.4.0`) as well as the pinned and current upstream commits. For reproducible
+  `0.4.2`) as well as the pinned and current upstream commits. For reproducible
   installs, pin the version reported in the CI run summary.
 
   To use a checkout or a specific interpreter:
