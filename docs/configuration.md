@@ -69,11 +69,11 @@ options.CommandArguments.Add("run");
 options.CommandArguments.Add("--with");
 options.CommandArguments.Add("pip");
 options.CommandArguments.Add("--from");
-options.CommandArguments.Add("pycontainer-build==0.4.2");
+options.CommandArguments.Add("pycontainer-build==0.5.0");
 options.CommandArguments.Add("pycontainer");
 ```
 
-This becomes `uv tool run --with pip --from pycontainer-build==0.4.2 pycontainer build ...`.
+This becomes `uv tool run --with pip --from pycontainer-build==0.5.0 pycontainer build ...`.
 The explicit `pip` dependency makes pip available in uv's isolated tool
 environment for target-wheel staging. Pin a reviewed release or commit for
 repeatable builds. See upstream's [uv guide](https://github.com/spboyer/pycontainer-build/blob/main/docs/uv.md).
