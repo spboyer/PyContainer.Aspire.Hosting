@@ -64,6 +64,7 @@ class VerifyNugetPackageTests(unittest.TestCase):
             ({"dll": b"substituted"}, "dll does not match its source"),
             ({"extra": ("content/unexpected.txt",)}, "Unexpected package entries"),
             ({"core_properties": ("payload",)}, "Unexpected package entries"),
+            ({"extra": ("package/services/metadata/core-properties/nuget.psmdcp\n",)}, "Unexpected package entries"),
             ({"extra": ("package/services/metadata/core-properties/nuget.psmdcp.dll",)}, "Unexpected package entries"),
             ({"core_properties": ("nuget", "ce79b44fe44e4d6ea91b85d8da10b89a")}, "more than one core-properties"),
         ):
