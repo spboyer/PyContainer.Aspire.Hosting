@@ -10,6 +10,10 @@
     <PackageId>PyContainer.Aspire.Hosting</PackageId>
     <Description>Publishes Aspire Python resources as OCI images with pycontainer-build, without Docker or Podman.</Description>
     <PackageTags>aspire;python;oci;container;pycontainer</PackageTags>
+    <RepositoryUrl>https://github.com/spboyer/PyContainer.Aspire.Hosting</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <!-- Pipeline and container-registry APIs are marked experimental in Aspire 13.x. -->
     <NoWarn>$(NoWarn);ASPIREPIPELINES001;ASPIREPIPELINES003;ASPIRECOMPUTE003</NoWarn>
   </PropertyGroup>
@@ -20,6 +24,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="PyContainer.Aspire.Hosting.Tests" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
 </Project>

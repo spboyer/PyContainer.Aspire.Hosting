@@ -32,9 +32,9 @@ inferred from the Aspire model:
 
 ## Getting started
 
-Start with the [runnable FastAPI sample](samples/README.md) for local run,
+Start with the [runnable FastAPI sample](https://github.com/spboyer/PyContainer.Aspire.Hosting/blob/main/samples/README.md) for local run,
 OCI-only build, remote push and configured-builder recipes. The
-[API and configuration reference](docs/configuration.md) covers every public
+[API and configuration reference](https://github.com/spboyer/PyContainer.Aspire.Hosting/blob/main/docs/configuration.md) covers every public
 option, dependency selection, supported resource types and troubleshooting.
 
 ### Requirements
@@ -70,9 +70,12 @@ option, dependency selection, supported resource types and troubleshooting.
   `REGISTRY_PASSWORD`, `GITHUB_TOKEN` for `ghcr.io`, `~/.docker/config.json`,
   or the Azure CLI for `*.azurecr.io`.
 
-The package is not published yet. Reference
-`src/PyContainer.Aspire.Hosting/PyContainer.Aspire.Hosting.csproj` from the
-AppHost with `IsAspireProjectResource="false"`, as the sample does.
+Once a version is listed on [NuGet.org](https://www.nuget.org/packages/PyContainer.Aspire.Hosting),
+install `PyContainer.Aspire.Hosting` in your AppHost project. To use this
+checkout instead, reference `src/PyContainer.Aspire.Hosting/PyContainer.Aspire.Hosting.csproj`
+with `IsAspireProjectResource="false"`, as the sample does.
+
+Maintainers: see the [NuGet release setup and recovery instructions](https://github.com/spboyer/PyContainer.Aspire.Hosting/blob/main/docs/releasing.md).
 
 For an AppHost at `samples/AppHost`, the reference is:
 
@@ -94,7 +97,7 @@ The extension and options use the `Aspire.Hosting` namespace. Paths such as
 | `Platform` | compute environment, then `linux/amd64` | `linux/amd64` or `linux/arm64` |
 | `IncludeDependencies` | `true` | Stage target-compatible dependencies |
 
-See the [full reference](docs/configuration.md) for examples using a specific
+See the [full reference](https://github.com/spboyer/PyContainer.Aspire.Hosting/blob/main/docs/configuration.md) for examples using a specific
 Python interpreter or a pinned uv tool environment. The adapter generates its
 own configuration; it does not merge an app's `pycontainer.toml` or
 `[tool.pycontainer]`. Upstream features such as signing, SBOMs and image-user
@@ -225,3 +228,7 @@ status from an earlier head. Dispatch runs on the bump branch, so it cannot
 open another bump PR. Repository review and Actions approval
 requirements are not changed; if GitHub pauses a run for approval, its status
 remains pending until an authorized maintainer approves it.
+
+## License
+
+[MIT](https://github.com/spboyer/PyContainer.Aspire.Hosting/blob/main/LICENSE)

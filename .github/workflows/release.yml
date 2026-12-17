@@ -1,0 +1,172 @@
+name: Release NuGet package
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions: {}
+
+concurrency:
+  group: nuget-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      commit: ${{ steps.tag.outputs.commit }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      package-sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release tag and exact-commit CI
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number='(0|[1-9][0-9]*)'
+          [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" =~ ^v$number\.$number\.$number$ ]] || {
+            echo "Expected a stable vMAJOR.MINOR.PATCH release tag" >&2
+            exit 1
+          }
+          commit=$(git rev-parse HEAD)
+          [[ "$commit" == "$(git rev-parse "$GITHUB_SHA^{commit}")" ]] || {
+            echo "The release tag has moved since this event" >&2
+            exit 1
+          }
+          git merge-base --is-ancestor "$commit" refs/remotes/origin/main || {
+            echo "The release commit must be on main" >&2
+            exit 1
+          }
+          green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" --method GET \
+            -f "head_sha=$commit" -f event=push -f branch=main -f status=success \
+            --jq '.workflow_runs | any(.conclusion == "success")')
+          [[ "$green" == true ]] || {
+            echo "Wait for successful ci on the exact release commit pushed to main, then rerun" >&2
+            exit 1
+          }
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Test
+        run: |
+          python -m unittest discover -s eng/tests -v
+          dotnet test tests/PyContainer.Aspire.Hosting.Tests --configuration Release
+      - name: Pack and verify
+        id: package
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+          COMMIT: ${{ steps.tag.outputs.commit }}
+        run: |
+          dotnet pack src/PyContainer.Aspire.Hosting --configuration Release \
+            -p:ContinuousIntegrationBuild=true -p:PackageVersion="$VERSION" \
+            -p:RepositoryCommit="$COMMIT" --output "$RUNNER_TEMP/nuget"
+          package="$RUNNER_TEMP/nuget/PyContainer.Aspire.Hosting.$VERSION.nupkg"
+          python eng/verify_nuget_package.py "$package" "$VERSION" "$COMMIT"
+          digest=$(sha256sum "$package")
+          echo "sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: nuget-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nuget/PyContainer.Aspire.Hosting.${{ steps.tag.outputs.version }}.nupkg
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: nuget
+    permissions:
+      id-token: write
+    env:
+      VERSION: ${{ needs.pack.outputs.version }}
+      COMMIT: ${{ needs.pack.outputs.commit }}
+      PACKAGE_SHA256: ${{ needs.pack.outputs.package-sha256 }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.pack.outputs.artifact-id }}
+          path: ${{ runner.temp }}/nuget
+      - name: Verify package, tag, and publisher configuration
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          cd "$RUNNER_TEMP/nuget"
+          printf '%s  %s\n' "$PACKAGE_SHA256" "PyContainer.Aspire.Hosting.$VERSION.nupkg" | sha256sum --check
+          refs=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF" "$GITHUB_REF^{}")
+          tagged_commit=$(awk '$2 ~ /\^\{\}$/ { peeled=$1 } { direct=$1 } END { print (peeled ? peeled : direct) }' <<< "$refs")
+          [[ "$tagged_commit" == "$COMMIT" ]] || { echo "Release tag has moved" >&2; exit 1; }
+          [[ -n "$NUGET_USER" ]] || { echo "Set NUGET_USER to the NuGet.org policy creator's profile name" >&2; exit 1; }
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Push to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "$RUNNER_TEMP/nuget/PyContainer.Aspire.Hosting.$VERSION.nupkg" \
+            --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --no-symbols
+
+  release:
+    needs: [pack, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.pack.outputs.version }}
+      COMMIT: ${{ needs.pack.outputs.commit }}
+      PACKAGE_SHA256: ${{ needs.pack.outputs.package-sha256 }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.pack.outputs.artifact-id }}
+          path: ${{ runner.temp }}/nuget
+      - name: Attach the published package to a GitHub Release
+        run: |
+          cd "$RUNNER_TEMP/nuget"
+          package="PyContainer.Aspire.Hosting.$VERSION.nupkg"
+          printf '%s  %s\n' "$PACKAGE_SHA256" "$package" | sha256sum --check
+          refs=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF" "$GITHUB_REF^{}")
+          tagged_commit=$(awk '$2 ~ /\^\{\}$/ { peeled=$1 } { direct=$1 } END { print (peeled ? peeled : direct) }' <<< "$refs")
+          [[ "$tagged_commit" == "$COMMIT" ]] || { echo "Release tag has moved" >&2; exit 1; }
+          marker="<!-- nuget-release-run:$GITHUB_RUN_ID -->"
+          if ! release=$(gh release view "$GITHUB_REF_NAME" --json isDraft,body,assets); then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes --notes "$marker"
+            release=$(gh release view "$GITHUB_REF_NAME" --json isDraft,body,assets)
+          fi
+          draft=$(jq -r .isDraft <<< "$release")
+          if [[ "$draft" == true ]]; then
+            jq -e --arg marker "$marker" '.body | split("\n") | index($marker) != null' <<< "$release" >/dev/null || {
+              echo "Existing draft was not created by this workflow run; inspect it manually" >&2
+              exit 1
+            }
+            if ! jq -e --arg package "$package" '.assets | any(.name == $package)' <<< "$release" >/dev/null; then
+              gh release upload "$GITHUB_REF_NAME" "$package"
+            fi
+          fi
+          gh release download "$GITHUB_REF_NAME" --pattern "$package" --dir existing
+          cmp -- "$package" "existing/$package"
+          if [[ "$draft" == true ]]; then
+            gh release edit "$GITHUB_REF_NAME" --draft=false
+          fi
