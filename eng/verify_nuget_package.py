@@ -11,7 +11,9 @@ TARGET_FRAMEWORK = "net8.0"
 REQUIRED_DEPENDENCY = "Aspire.Hosting.Python"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LIBRARY_FILES = (f"{PACKAGE_ID}.dll", f"{PACKAGE_ID}.xml")
-PACKAGING_METADATA = re.compile(r"^(_rels/\.rels|\[Content_Types\]\.xml|package/services/metadata/core-properties/[0-9a-f]+\.psmdcp)$")
+# Older NuGet names core properties with a random hex ID; newer NuGet (SDK 10.0.4xx) uses nuget.psmdcp.
+CORE_PROPERTIES = re.compile(r"^package/services/metadata/core-properties/([0-9a-f]{32}|nuget)\.psmdcp$")
+PACKAGING_METADATA = re.compile(rf"^(_rels/\.rels|\[Content_Types\]\.xml)$|{CORE_PROPERTIES.pattern}")
 
 
 def verify_package(package: Path, version: str, commit: str, readme: Path, build_output: Path) -> None:
@@ -34,6 +36,8 @@ def verify_package(package: Path, version: str, commit: str, readme: Path, build
         )
         if unexpected:
             raise ValueError(f"Unexpected package entries: {unexpected}")
+        if sum(1 for name in names if CORE_PROPERTIES.match(name)) > 1:
+            raise ValueError("Package contains more than one core-properties entry")
         for member, expected in expected_payload.items():
             if member not in names:
                 raise ValueError(f"Package entry {member} is missing")

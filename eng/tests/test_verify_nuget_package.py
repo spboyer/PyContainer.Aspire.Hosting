@@ -23,7 +23,7 @@ class VerifyNugetPackageTests(unittest.TestCase):
         (self.build_output / f"{PACKAGE_ID}.xml").write_bytes(b"<doc/>")
 
     def pack_fixture(self, *, version=None, commit=None, license=LICENSE, dependencies=DEPENDENCY,
-                     dll=b"assembly", extra=None):
+                     dll=b"assembly", extra=(), core_properties=("nuget",)):
         path = self.directory / f"{PACKAGE_ID}.{self.version}.nupkg"
         with ZipFile(path, "w") as archive:
             archive.writestr(
@@ -34,18 +34,23 @@ class VerifyNugetPackageTests(unittest.TestCase):
                 f'commit="{commit or self.commit}"/>{dependencies}</metadata></package>',
             )
             archive.writestr("_rels/.rels", "<Relationships/>")
+            archive.writestr("[Content_Types].xml", "<Types/>")
+            for name in core_properties:
+                archive.writestr(f"package/services/metadata/core-properties/{name}.psmdcp", "<coreProperties/>")
             archive.writestr("README.md", b"Readme")
             archive.writestr(f"lib/net8.0/{PACKAGE_ID}.dll", dll)
             archive.writestr(f"lib/net8.0/{PACKAGE_ID}.xml", b"<doc/>")
-            if extra:
-                archive.writestr(extra, b"x")
+            for name in extra:
+                archive.writestr(name, b"x")
         return path
 
     def verify(self, package):
         verify_package(package, self.version, self.commit, self.readme, self.build_output)
 
     def test_accepts_package_matching_tag_commit_and_sources(self):
-        self.verify(self.pack_fixture())
+        for core_properties in ("nuget", "ce79b44fe44e4d6ea91b85d8da10b89a"):
+            with self.subTest(core_properties=core_properties):
+                self.verify(self.pack_fixture(core_properties=(core_properties,)))
 
     def test_rejects_default_sdk_version_even_when_filename_matches(self):
         with self.assertRaisesRegex(ValueError, "Expected nuspec version"):
@@ -57,7 +62,10 @@ class VerifyNugetPackageTests(unittest.TestCase):
             ({"license": ""}, "Expected license expression MIT"),
             ({"dependencies": ""}, "dependency on Aspire.Hosting.Python"),
             ({"dll": b"substituted"}, "dll does not match its source"),
-            ({"extra": "content/unexpected.txt"}, "Unexpected package entries"),
+            ({"extra": ("content/unexpected.txt",)}, "Unexpected package entries"),
+            ({"core_properties": ("payload",)}, "Unexpected package entries"),
+            ({"extra": ("package/services/metadata/core-properties/nuget.psmdcp.dll",)}, "Unexpected package entries"),
+            ({"core_properties": ("nuget", "ce79b44fe44e4d6ea91b85d8da10b89a")}, "more than one core-properties"),
         ):
             with self.subTest(message=message):
                 with self.assertRaisesRegex(ValueError, message):
