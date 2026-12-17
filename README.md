@@ -228,3 +228,7 @@ status from an earlier head. Dispatch runs on the bump branch, so it cannot
 open another bump PR. Repository review and Actions approval
 requirements are not changed; if GitHub pauses a run for approval, its status
 remains pending until an authorized maintainer approves it.
+
+## License
+
+[MIT](https://github.com/spboyer/PyContainer.Aspire.Hosting/blob/main/LICENSE)

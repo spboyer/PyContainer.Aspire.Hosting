@@ -13,6 +13,7 @@
     <RepositoryUrl>https://github.com/spboyer/PyContainer.Aspire.Hosting</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <!-- Pipeline and container-registry APIs are marked experimental in Aspire 13.x. -->
     <NoWarn>$(NoWarn);ASPIREPIPELINES001;ASPIREPIPELINES003;ASPIRECOMPUTE003</NoWarn>
   </PropertyGroup>

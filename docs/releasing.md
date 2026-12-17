@@ -30,10 +30,8 @@
    or the owning organization's name. Do not store a NuGet API key; the
    workflow obtains a short-lived key via OIDC.
 
-The package includes this repository's URL, the source commit, and the
-README. The repository does not currently declare a license; the package
-does not claim one. Resolve any licensing decision with the repository owner
-before the first public release.
+The package includes this repository's URL, the source commit, the README,
+and the `MIT` license expression matching [LICENSE](../LICENSE).
 
 ## Release a version
 
