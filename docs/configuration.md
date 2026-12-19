@@ -69,11 +69,11 @@ options.CommandArguments.Add("run");
 options.CommandArguments.Add("--with");
 options.CommandArguments.Add("pip");
 options.CommandArguments.Add("--from");
-options.CommandArguments.Add("pycontainer-build==0.6.0");
+options.CommandArguments.Add("pycontainer-build==0.7.0");
 options.CommandArguments.Add("pycontainer");
 ```
 
-This becomes `uv tool run --with pip --from pycontainer-build==0.6.0 pycontainer build ...`.
+This becomes `uv tool run --with pip --from pycontainer-build==0.7.0 pycontainer build ...`.
 The explicit `pip` dependency makes pip available in uv's isolated tool
 environment for target-wheel staging. Pin a reviewed release or commit for
 repeatable builds. See upstream's [uv guide](https://github.com/spboyer/pycontainer-build/blob/main/docs/uv.md).
@@ -140,6 +140,13 @@ assume an option from an upstream release is automatically configurable here.
 For dependency extras today, provide a resolved `requirements.txt` containing
 the desired dependencies. For other unsupported build settings, use pycontainer
 directly or retain Aspire's Dockerfile path instead of `WithPyContainerBuild`.
+
+With pycontainer-build 0.7.0, run `pycontainer test` directly against a built OCI
+layout to check its files and metadata offline. This is a separate step, not
+an automatic Aspire publish gate. See the [sample verification recipe](../samples/README.md#verify-the-oci-layout-offline).
+The upstream [stage diagnostics](https://github.com/spboyer/pycontainer-build/blob/v0.7.0/docs/multi-stage.md#debugging-stages)
+apply to copy-only stage builds. Hosting does not configure those stages or
+expose `--debug-stages` or `--debug-dir`; use the standalone CLI for that workflow.
 
 The integration's CLI contract is tested against the pinned upstream commit,
 the latest stable release and upstream `main`; see [compatibility validation](../README.md#staying-in-sync-with-pycontainer-build).

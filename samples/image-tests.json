@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "2.0.0",
+  "metadataTest": {
+    "workdir": "/app",
+    "entrypoint": ["python", "-m", "uvicorn"]
+  },
+  "fileExistenceTests": [
+    {
+      "name": "FastAPI application source",
+      "path": "/app/main.py",
+      "shouldExist": true
+    }
+  ]
+}
