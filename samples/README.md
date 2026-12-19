@@ -39,7 +39,7 @@ the platform's trust prompt.
 Install the builder into the Python environment used by the AppHost:
 
 ```powershell
-python -m pip install pycontainer-build==0.6.0
+python -m pip install pycontainer-build==0.7.0
 ${env:Parameters__registry-endpoint} = 'ghcr.io'
 ${env:Parameters__registry-repository} = 'example'
 dotnet run --project samples\AppHost -- --operation publish --step build --output-path out
@@ -51,6 +51,21 @@ layout location. This AppHost declares registry parameters, so supply placeholde
 values even for an OCI-only build to avoid an interactive parameter prompt.
 This command does not push and needs no push credentials; pulling a private
 base image can still require credentials.
+
+## Verify the OCI layout offline
+
+After the build, run this from the repository root using pycontainer-build
+0.7.0 or later:
+
+```powershell
+pycontainer test --config samples\image-tests.json --output samples\AppHost\obj\pycontainer\api\image
+```
+
+The checks verify the image's working directory, entrypoint, and application
+file. They read the OCI layout without running the image or contacting a
+registry. Exit code `0` means all checks passed, `1` means a check failed, and
+`2` means the command could not test the image (for example, the layout was
+missing or corrupt).
 
 ## Push to a remote registry
 
@@ -103,13 +118,13 @@ dotnet run --project samples\AppHost -- --operation publish --step build --outpu
 To run a pinned builder through uv without installing pycontainer globally:
 
 ```powershell
-dotnet run --project samples\AppHost -- --operation publish --step build --output-path out --PyContainer:Command=uv --PyContainer:CommandArguments:0=tool --PyContainer:CommandArguments:1=run --PyContainer:CommandArguments:2=--with --PyContainer:CommandArguments:3=pip --PyContainer:CommandArguments:4=--from --PyContainer:CommandArguments:5=pycontainer-build==0.6.0 --PyContainer:CommandArguments:6=pycontainer
+dotnet run --project samples\AppHost -- --operation publish --step build --output-path out --PyContainer:Command=uv --PyContainer:CommandArguments:0=tool --PyContainer:CommandArguments:1=run --PyContainer:CommandArguments:2=--with --PyContainer:CommandArguments:3=pip --PyContainer:CommandArguments:4=--from --PyContainer:CommandArguments:5=pycontainer-build==0.7.0 --PyContainer:CommandArguments:6=pycontainer
 ```
 
 The `--with pip` supplies the dependency installer in uv's isolated environment.
 If your package index does not mirror pycontainer-build, use an approved index
-or replace `pycontainer-build==0.6.0` with
-`git+https://github.com/spboyer/pycontainer-build@v0.6.0` in the same command.
+or replace `pycontainer-build==0.7.0` with
+`git+https://github.com/spboyer/pycontainer-build@v0.7.0` in the same command.
 For a push, change `--step build` to `--step push` and set the registry
 parameters above. See the [API reference](../docs/configuration.md#options) for
 all options. `IncludeDependencies=false` is not suitable for this FastAPI app

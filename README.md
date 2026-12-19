@@ -51,7 +51,7 @@ option, dependency selection, supported resource types and troubleshooting.
   ```
 
   CI tests the exact latest stable GitHub release published on PyPI (currently
-  `0.6.0`) as well as the pinned and current upstream commits. For reproducible
+  `0.7.0`) as well as the pinned and current upstream commits. For reproducible
   installs, pin the version reported in the CI run summary.
 
   To use a checkout or a specific interpreter:
@@ -102,6 +102,9 @@ Python interpreter or a pinned uv tool environment. The adapter generates its
 own configuration; it does not merge an app's `pycontainer.toml` or
 `[tool.pycontainer]`. Upstream features such as signing, SBOMs and image-user
 overrides are not exposed by this hosting API.
+
+With pycontainer-build 0.7.0 or later, you can [verify the generated OCI layout
+offline](samples/README.md#verify-the-oci-layout-offline) after building it.
 
 ## How it works
 
