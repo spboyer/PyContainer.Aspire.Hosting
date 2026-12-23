@@ -70,9 +70,10 @@ option, dependency selection, supported resource types and troubleshooting.
   `REGISTRY_PASSWORD`, `GITHUB_TOKEN` for `ghcr.io`, `~/.docker/config.json`,
   or the Azure CLI for `*.azurecr.io`.
 
-Once a version is listed on [NuGet.org](https://www.nuget.org/packages/PyContainer.Aspire.Hosting),
-install `PyContainer.Aspire.Hosting` in your AppHost project. To use this
-checkout instead, reference `src/PyContainer.Aspire.Hosting/PyContainer.Aspire.Hosting.csproj`
+Install [`PyContainer.Aspire.Hosting`](https://www.nuget.org/packages/PyContainer.Aspire.Hosting)
+version `0.1.2` or later in your AppHost project. Version `0.1.2` requires
+YamlDotNet `18.1.2` or later to address [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h).
+To use this checkout instead, reference `src/PyContainer.Aspire.Hosting/PyContainer.Aspire.Hosting.csproj`
 with `IsAspireProjectResource="false"`, as the sample does.
 
 Maintainers: see the [NuGet release setup and recovery instructions](https://github.com/spboyer/PyContainer.Aspire.Hosting/blob/main/docs/releasing.md).
